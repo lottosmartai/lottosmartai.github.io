@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lottosmartai.github.io/sitemap.xml
