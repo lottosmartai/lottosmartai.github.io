@@ -5,8 +5,8 @@
 </style></head><body><main><header><strong>LottoAnalyze</strong><a href="https://lottoanalyze.streamlit.app/">Main website / 主站</a></header><article><small>MEMBER BETA / 会员测试</small><section id="signin"><h1>Welcome to LottoAnalyze</h1><p>Sign in with Google / 使用 Google 登录</p><button id="login" disabled>Continue with Google</button></section><section id="account" hidden><h1>My Account / 我的账户</h1><p id="email"></p><div class="grid"><div class="metric"><small>Daily allowance setting / 每日额度设定</small><b id="daily">—</b></div><div class="metric"><small>Recorded usage today / 今日记录用量</small><b id="used">—</b></div><div class="metric"><small>Credit balance / 积分余额</small><b id="balance">—</b></div><div class="metric"><small>Proposed package / 测试配套</small><b id="price">—</b><small id="credits"></small></div></div><p class="note">Read-only beta. Daily limits and credit deductions are not enforced yet. Top-up is disabled. / 只读测试：未实施额度限制或扣费，充值关闭。</p><button disabled>Top Up Credits — Coming later</button><p><button id="logout">Sign out / 退出登录</button></p></section><p id="status" role="status">Loading / 载入中…</p></article><p class="muted">Test account data is stored in Supabase (Singapore). This portal uses Google sign-in and tab-scoped session storage. The main Streamlit website has a separate session. Do not share account credentials. Support: <a href="mailto:lottosmartai@gmail.com">lottosmartai@gmail.com</a>.</p><p class="muted">Independent historical statistics. No wagering or lottery sales. Historical statistics do not improve the odds of a fair random draw.</p></main>
 <script type="module">
 // Replace ONLY these two public configuration values before uploading.
-const PROJECT_URL = 'YOUR_PROJECT_URL';
-const PUBLISHABLE_KEY = 'YOUR_PUBLISHABLE_KEY';
+const PROJECT_URL = 'https://sgdqdacjpayfnsjfnsfj.supabase.co';
+const PUBLISHABLE_KEY = 'sb_publishable_oG74pOXjA76csupRqPnaJg_LU2fT9Ev';
 const $ = id => document.getElementById(id);
 const status = message => { $('status').textContent = message; };
 const redirect = location.origin + location.pathname;
