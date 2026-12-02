@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-MY"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>LottoAnalyze | Member Beta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#17304f;font:16px/1.5 system-ui,sans-serif}main{max-width:650px;margin:28px auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px}header strong{font-size:24px}a{color:#2459a6}article{background:#fff;border:1px solid #dbe3ed;border-radius:18px;padding:24px;margin:20px 0}h1{font-size:29px;line-height:1.2;margin:8px 0}h2{font-size:20px}p,small{color:#506179}button{font:inherit;padding:12px 18px;border:1px solid #ccd5e0;border-radius:10px;background:#173e70;color:white;width:100%;cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.metric{border:1px solid #dbe3ed;border-radius:12px;padding:16px}.metric b{display:block;font-size:28px;overflow-wrap:anywhere}.metric small{display:block}.note{padding:12px;background:#eef4fb;border-radius:8px}.muted{font-size:13px}#email{overflow-wrap:anywhere}#status{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:400px){main{padding:12px}article{padding:16px}.metric{padding:10px}.metric b{font-size:23px}}
+</style></head><body><main><header><strong>LottoAnalyze</strong><a href="https://lottoanalyze.streamlit.app/">Main website / 主站</a></header><article><small>MEMBER BETA / 会员测试</small><section id="signin"><h1>Welcome to LottoAnalyze</h1><p>Sign in with Google / 使用 Google 登录</p><button id="login" disabled>Continue with Google</button></section><section id="account" hidden><h1>My Account / 我的账户</h1><p id="email"></p><div class="grid"><div class="metric"><small>Daily allowance setting / 每日额度设定</small><b id="daily">—</b></div><div class="metric"><small>Recorded usage today / 今日记录用量</small><b id="used">—</b></div><div class="metric"><small>Credit balance / 积分余额</small><b id="balance">—</b></div><div class="metric"><small>Proposed package / 测试配套</small><b id="price">—</b><small id="credits"></small></div></div><p class="note">Read-only beta. Daily limits and credit deductions are not enforced yet. Top-up is disabled. / 只读测试：未实施额度限制或扣费，充值关闭。</p><button disabled>Top Up Credits — Coming later</button><p><button id="logout">Sign out / 退出登录</button></p></section><p id="status" role="status">Loading / 载入中…</p></article><p class="muted">Test account data is stored in Supabase (Singapore). This portal uses Google sign-in and tab-scoped session storage. The main Streamlit website has a separate session. Do not share account credentials. Support: <a href="mailto:lottosmartai@gmail.com">lottosmartai@gmail.com</a>.</p><p class="muted">Independent historical statistics. No wagering or lottery sales. Historical statistics do not improve the odds of a fair random draw.</p></main>
+<script type="module">
+// Replace ONLY these two public configuration values before uploading.
+const PROJECT_URL = 'YOUR_PROJECT_URL';
+const PUBLISHABLE_KEY = 'YOUR_PUBLISHABLE_KEY';
+const $ = id => document.getElementById(id);
+const status = message => { $('status').textContent = message; };
+const redirect = location.origin + location.pathname;
+let client;
+let renderVersion = 0;
+function clearDetails(){ for(const id of ['email','daily','used','balance','price','credits']) $(id).textContent='—'; }
+function dateMY(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const map=Object.fromEntries(parts.map(x=>[x.type,x.value]));return `${map.year}-${map.month}-${map.day}`;}
+async function show(){
+  const version=++renderVersion;clearDetails();$('account').hidden=true;$('signin').hidden=false;
+  const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  if(!session){status('Ready to sign in. / 可以登录。');return;}
+  const {data:{user},error:ue}=await client.auth.getUser();if(ue||!user)throw Error('Session verification failed');
+  if(version!==renderVersion)return;
+  $('signin').hidden=true;$('account').hidden=false;$('email').textContent=user.email||'Member';
+  const rows=await Promise.all([client.from('profiles').select('id').eq('id',user.id).single(),client.from('wallets').select('balance').eq('user_id',user.id).single(),client.from('pricing').select('daily_free,credits,price_myr,topup_enabled').eq('id',1).single(),client.from('daily_usage').select('free_used').eq('user_id',user.id).eq('usage_date',dateMY()).maybeSingle()]);
+  if(version!==renderVersion)return;
+  const [p,w,r,d]=rows;
+  if(rows.some(x=>x.error)||p.data?.id!==user.id){status('Login verified, but account data could not be read. / 账户资料读取失败。');return;}
+  $('daily').textContent=r.data.daily_free;$('used').textContent=d.data?.free_used??0;$('balance').textContent=w.data.balance;$('price').textContent='RM '+Number(r.data.price_myr).toFixed(2);$('credits').textContent=r.data.credits+' Credits';
+  status('Login and account read successful. / 登录与读取成功。');
+}
+async function init(){
+  const url=PROJECT_URL.trim().replace(/\/$/,'');const key=PUBLISHABLE_KEY.trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)){status('Setup required: configure the project URL and publishable key. / 请先配置公开连接资料。');return;}
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+  client=createClient(url,key,{auth:{flowType:'pkce',storage:sessionStorage,storageKey:'lotto-member-v40',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  const params=new URLSearchParams(location.search);const code=params.get('code');
+  if(code||params.has('error'))history.replaceState(null,'',redirect);
+  if(params.has('error')){status('Google sign-in cancelled or failed. / 登录未完成。');$('login').disabled=false;return;}
+  if(code){const {error}=await client.auth.exchangeCodeForSession(code);if(error){status('Login callback failed. Start again in the same tab. / 请在同一标签页重新登录。');$('login').disabled=false;return;}}
+  $('login').disabled=false;await show();
+  client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){renderVersion++;clearDetails();$('account').hidden=true;$('signin').hidden=false;status('Signed out. / 已退出。');}});
+}
+$('login').onclick=async()=>{if(!client)return;try{$('login').disabled=true;const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect}});if(error)throw error;}catch{status('Unable to start Google sign-in. / 无法启动登录。');$('login').disabled=false;}};
+$('logout').onclick=async()=>{if(!client)return;$('logout').disabled=true;renderVersion++;clearDetails();try{const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;location.replace(redirect);}catch{status('Sign-out failed. Close this browser tab and retry. / 退出失败，请关闭标签页。');$('logout').disabled=false;}};
+init().catch(()=>{status('Connection or session check failed. / 连接或登录检查失败。');if(client)$('login').disabled=false;});
+</script></body></html>
